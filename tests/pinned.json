@@ -1,0 +1,42 @@
+[
+  {
+    "seed": "FOG",
+    "size": "16x16",
+    "cells": 1648481597
+  },
+  {
+    "seed": "FOG",
+    "size": "10x16",
+    "cells": 1921228529
+  },
+  {
+    "seed": "A7QK",
+    "size": "16x16",
+    "cells": 3322306710
+  },
+  {
+    "seed": "A7QK",
+    "size": "10x16",
+    "cells": 2764618272
+  },
+  {
+    "seed": "BELL",
+    "size": "16x16",
+    "cells": 4016988700
+  },
+  {
+    "seed": "BELL",
+    "size": "10x16",
+    "cells": 3260727962
+  },
+  {
+    "seed": "NIGHT",
+    "size": "16x16",
+    "cells": 603823018
+  },
+  {
+    "seed": "NIGHT",
+    "size": "10x16",
+    "cells": 3482719297
+  }
+]
