@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nosferatown, a vampire town that builds itself</title>
+<meta name="description" data-copy="meta.description" content="Watch a gothic town build itself, then see blood run through its canals and light every window.">
+<meta name="author" content="Felipe Bossolani">
+<meta name="theme-color" content="#0a0d24">
+<link rel="canonical" href="https://felipebossolani.github.io/nosferatown/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nosferatown">
+<meta property="og:url" content="https://felipebossolani.github.io/nosferatown/">
+<meta property="og:title" data-copy="meta.title" content="Nosferatown, a vampire town that builds itself">
+<meta property="og:description" data-copy="meta.description" content="Watch a gothic town build itself, then see blood run through its canals and light every window.">
+<meta property="og:image" content="https://felipebossolani.github.io/nosferatown/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="675">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@felipebossolani">
+<meta name="twitter:title" data-copy="meta.title" content="Nosferatown, a vampire town that builds itself">
+<meta name="twitter:description" data-copy="meta.description" content="Watch a gothic town build itself, then see blood run through its canals and light every window.">
+<meta name="twitter:image" content="https://felipebossolani.github.io/nosferatown/og.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="nosferatown.wasm" as="fetch" type="application/wasm" crossorigin>
+<link rel="preload" href="fonts/grenze-gotisch-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg hidden>
+  <defs>
+    <g id="i-rebuild"><path d="M4 13a8 8 0 0 1 14-5l2 2M20 5v5h-5M20 11a8 8 0 0 1-14 5l-2-2M4 19v-5h5"/></g>
+    <g id="i-canal"><path d="M3 7c3-2 6 2 9 0s6-2 9 0M3 12c3-2 6 2 9 0s6-2 9 0M3 17c3-2 6 2 9 0s6-2 9 0"/></g>
+    <g id="i-house"><path d="M4 11l8-8 8 8M6 9v12h12V9M10 21v-5a2 2 0 0 1 4 0v5"/></g>
+    <g id="i-park"><path d="M12 21v-8M12 3c4 4 5 7 4 10H8c-1-3 0-6 4-10zM5 21h14"/></g>
+    <g id="i-tower"><path d="M8 21V9h8v12M6 9l6-7 6 7zM12 12v3M6 21h12"/></g>
+    <g id="i-undo"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/></g>
+    <g id="i-pause"><path d="M8 5v14M16 5v14"/></g>
+    <g id="i-play"><path d="M7 4l12 8-12 8z"/></g>
+    <g id="i-replay"><path d="M5 12a7 7 0 1 0 2-5L4 10M4 4v6h6"/></g>
+    <g id="i-step"><path d="M6 5l9 7-9 7zM18 5v14"/></g>
+    <g id="i-options"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></g>
+    <g id="i-share"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></g>
+    <g id="i-sound"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></g>
+    <g id="i-mute"><path d="M4 9v6h4l5 4V5L8 9zM17 10l4 4M21 10l-4 4"/></g>
+    <g id="i-x"><path class="solid" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></g>
+    <g id="i-github"><path class="solid" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></g>
+    <g id="i-close"><path d="M6 6l12 12M18 6L6 18"/></g>
+  </defs>
+</svg>
+
+<canvas id="town" tabindex="0" role="application" data-label="app.canvas"></canvas>
+
+<header class="ui">
+  <div class="name">
+    <h1 translate="no">Nosferatown</h1>
+    <p id="seed" translate="no"></p>
+  </div>
+  <div class="corner">
+    <div class="langs" role="group" data-label="app.language">
+      <button type="button" data-lang="en" lang="en" translate="no">EN</button>
+      <button type="button" data-lang="pt-BR" lang="pt-BR" translate="no">PT</button>
+      <button type="button" data-lang="es" lang="es" translate="no">ES</button>
+    </div>
+    <button type="button" id="sound" class="icon" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#i-mute"/></svg></button>
+    <button type="button" id="about" class="text" data-text="app.about"></button>
+  </div>
+</header>
+
+<p id="status" class="ui" role="status"></p>
+
+<div class="ui bar">
+  <div class="tools" role="group" data-label="tools.label">
+    <button type="button" data-tool="rebuild" aria-pressed="true"><svg viewBox="0 0 24 24"><use href="#i-rebuild"/></svg><span data-text="tool.rebuild"></span></button>
+    <button type="button" data-tool="canal" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#i-canal"/></svg><span data-text="tool.canal"></span></button>
+    <button type="button" data-tool="house" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#i-house"/></svg><span data-text="tool.house"></span></button>
+    <button type="button" data-tool="park" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#i-park"/></svg><span data-text="tool.park"></span></button>
+    <button type="button" data-tool="tower" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#i-tower"/></svg><span data-text="tool.tower"></span></button>
+    <button type="button" id="undo" class="icon" data-label="play.undo"><svg viewBox="0 0 24 24"><use href="#i-undo"/></svg></button>
+  </div>
+  <div class="play" role="group" data-label="play.label">
+    <button type="button" id="new" class="main" data-text="play.new"></button>
+    <button type="button" id="pause" class="icon"><svg viewBox="0 0 24 24"><use href="#i-pause"/></svg></button>
+    <button type="button" id="step" class="icon" data-label="play.step"><svg viewBox="0 0 24 24"><use href="#i-step"/></svg></button>
+    <button type="button" id="speed" class="icon number" translate="no">1×</button>
+    <button type="button" id="options" class="icon" data-label="play.options" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#i-options"/></svg></button>
+    <button type="button" id="share" class="icon" data-label="play.share"><svg viewBox="0 0 24 24"><use href="#i-share"/></svg></button>
+  </div>
+</div>
+
+<footer class="ui credits">
+  <a href="https://x.com/felipebossolani" target="_blank" rel="noopener" data-text="credits.by"></a>
+  <a class="icon" href="https://x.com/felipebossolani" target="_blank" rel="noopener" data-label="credits.x"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></a>
+  <a class="icon" href="https://github.com/felipebossolani" target="_blank" rel="noopener" data-label="credits.github"><svg viewBox="0 0 24 24"><use href="#i-github"/></svg></a>
+</footer>
+
+<p id="signature" translate="no" hidden>@felipebossolani</p>
+
+<dialog id="about-panel" aria-labelledby="about-title">
+  <button type="button" class="icon close" data-label="dialog.close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
+  <h2 id="about-title" data-text="about.title"></h2>
+  <p data-text="about.body"></p>
+  <p data-text="about.play"></p>
+  <p data-rich="about.made"><a href="https://github.com/anomalyco/blood" target="_blank" rel="noopener" translate="no">Blood</a></p>
+  <p data-rich="about.based"><a href="https://github.com/mxgmn/WaveFunctionCollapse" target="_blank" rel="noopener" translate="no">Wave Function Collapse</a></p>
+  <div class="credits">
+    <a href="https://x.com/felipebossolani" target="_blank" rel="noopener" data-text="credits.by"></a>
+    <a class="icon" href="https://x.com/felipebossolani" target="_blank" rel="noopener" data-label="credits.x"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></a>
+    <a class="icon" href="https://github.com/felipebossolani" target="_blank" rel="noopener" data-label="credits.github"><svg viewBox="0 0 24 24"><use href="#i-github"/></svg></a>
+  </div>
+</dialog>
+
+<dialog id="share-panel" aria-labelledby="share-title">
+  <button type="button" class="icon close" data-label="dialog.close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
+  <h2 id="share-title" data-text="share.title"></h2>
+  <div class="shapes" role="group" data-label="share.title">
+    <button type="button" data-shape="wide" aria-pressed="true" data-text="share.wide"></button>
+    <button type="button" data-shape="tall" aria-pressed="false" data-text="share.tall"></button>
+  </div>
+  <img id="preview" alt="">
+  <p id="share-note" hidden data-text="share.long"></p>
+  <div class="actions">
+    <button type="button" id="send" class="main"></button>
+    <button type="button" id="copy" class="text" data-text="share.copy"></button>
+  </div>
+  <p id="share-status" role="status"></p>
+</dialog>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+@font-face { font-family: "Grenze Gotisch"; src: url(../fonts/grenze-gotisch-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Alegreya Sans"; src: url(../fonts/alegreya-sans-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Alegreya Sans"; src: url(../fonts/alegreya-sans-700.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+
+:root {
+  --night: #0a0d24;
+  --plate: rgba(16, 21, 48, 0.86);
+  --edge: #4b588c;
+  --mist: #b9c4ea;
+  --moon: #eef1ff;
+  --window: #ffd980;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: var(--night); }
+body { color: var(--moon); font: 500 17px/1.45 "Alegreya Sans", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+button, a { font: inherit; color: inherit; touch-action: manipulation; }
+button { cursor: pointer; border: 0; background: none; }
+svg { width: 22px; height: 22px; display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+svg .solid { fill: currentColor; stroke: none; }
+:focus-visible { outline: 2px solid var(--window); outline-offset: 2px; }
+
+#town { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; outline: none; cursor: pointer; }
+
+.ui { position: fixed; z-index: 1; }
+header { inset: max(10px, env(safe-area-inset-top)) 16px auto; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+header > * { pointer-events: auto; }
+.name { pointer-events: none; }
+h1 { font: 500 clamp(34px, 4vw, 54px)/1 "Grenze Gotisch", serif; text-shadow: 0 2px 14px rgba(6, 8, 24, 0.7); }
+#seed { color: var(--window); letter-spacing: 0.12em; font-size: 16px; padding-left: 3px; min-height: 1.45em; }
+.corner { display: flex; align-items: center; gap: 4px; }
+
+.icon { width: 44px; height: 44px; display: inline-grid; place-items: center; border-radius: 9px; flex: none; }
+.text { height: 44px; padding: 0 12px; border-radius: 9px; }
+.langs { display: flex; }
+.langs button { min-width: 40px; height: 44px; color: var(--mist); font-size: 15px; border-radius: 9px; }
+.langs button[aria-pressed="true"] { color: var(--window); font-weight: 700; }
+
+.bar { inset: auto 16px max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+.tools, .play { pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 5px; background: var(--plate); border: 1px solid var(--edge); border-radius: 14px; }
+.tools button[data-tool] { min-width: 62px; height: 54px; padding: 4px 6px 2px; display: grid; justify-items: center; align-content: center; gap: 1px; border-radius: 9px; font-size: 14px; line-height: 1.2; color: var(--mist); white-space: nowrap; }
+.tools button[aria-pressed="true"] { background: var(--moon); color: #141a38; }
+.icon[aria-pressed="true"] { color: var(--window); }
+.number { font-weight: 700; font-size: 16px; }
+.main { height: 44px; padding: 0 16px; border-radius: 9px; background: var(--window); color: #1b1a34; font-weight: 700; white-space: nowrap; }
+button:disabled { opacity: 0.4; cursor: default; }
+@media (hover: hover) {
+  .icon:hover, .text:hover, .langs button:hover, .tools button:not([aria-pressed="true"]):hover { background: rgba(140, 160, 224, 0.18); }
+  .main:hover { background: #ffe5a6; }
+}
+
+.credits { display: flex; align-items: center; justify-content: center; }
+.credits a { color: var(--mist); text-decoration: none; }
+.credits a:not(.icon) { font-size: 15px; min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; white-space: nowrap; }
+.credits a:hover { color: var(--moon); }
+.credits svg { width: 17px; height: 17px; }
+footer { inset: auto 0 max(2px, env(safe-area-inset-bottom)); width: max-content; margin: 0 auto; }
+
+#status { inset: auto 0 92px; margin: 0 auto; width: max-content; max-width: calc(100% - 32px); padding: 5px 14px; border-radius: 9px; background: var(--plate); text-align: center; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+#status.show { opacity: 1; }
+
+dialog { margin: auto; width: min(560px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 26px 28px 20px; color: var(--moon); background: #141a3a; border: 1px solid var(--edge); border-radius: 16px; }
+dialog::backdrop { background: rgba(5, 7, 20, 0.66); }
+dialog h2 { font: 500 34px/1.1 "Grenze Gotisch", serif; padding-right: 44px; margin-bottom: 12px; }
+dialog p { margin-bottom: 12px; color: #d3dbf7; }
+dialog p a { color: var(--window); }
+.close { position: absolute; top: 14px; right: 14px; }
+dialog .credits { justify-content: flex-start; margin-top: 4px; }
+.shapes { display: flex; gap: 4px; margin-bottom: 12px; }
+.shapes button { height: 44px; padding: 0 16px; border-radius: 9px; color: var(--mist); }
+.shapes button[aria-pressed="true"] { background: rgba(140, 160, 224, 0.2); color: var(--moon); font-weight: 700; }
+#preview { display: block; width: 100%; height: min(42vh, 284px); object-fit: contain; border-radius: 8px; background: var(--night); margin-bottom: 14px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#share-status { min-height: 1.45em; margin: 10px 0 0; font-size: 16px; }
+
+#signature { position: fixed; right: 22px; bottom: 16px; z-index: 1; font-weight: 700; font-size: 18px; color: var(--mist); }
+.record .ui { display: none; }
+
+@media (max-width: 1080px) {
+  footer { bottom: max(2px, env(safe-area-inset-bottom)); }
+  .bar { bottom: calc(46px + env(safe-area-inset-bottom)); }
+  #status { bottom: 128px; }
+}
+@media (max-width: 860px) {
+  .bar { inset-inline: 8px; flex-direction: column; align-items: center; gap: 6px; }
+  #status { bottom: 174px; }
+}
+@media (max-width: 560px) {
+  header { inset-inline: 12px 6px; }
+  h1 { font-size: 36px; }
+  .corner { gap: 0; }
+  .langs button { min-width: 34px; }
+  .corner .text { padding: 0 8px; }
+  .name { padding-top: 46px; }
+  .corner { position: absolute; top: 0; right: 0; }
+  .tools, .play { gap: 0; padding: 4px; }
+  .tools button[data-tool] { min-width: 55px; padding-inline: 2px; font-size: 13.5px; }
+  .play { justify-content: space-between; }
+  .play .main { padding: 0 11px; }
+  dialog { padding: 22px 18px 16px; }
+}
+@media (max-height: 520px) and (min-width: 561px) {
+  .tools button[data-tool] { height: 44px; }
+  .tools button[data-tool] svg { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
