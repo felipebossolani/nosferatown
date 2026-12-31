@@ -3,8 +3,8 @@
 import { shade } from './iso.js';
 import { TILE_KEYS, SOCKET } from './tiles.js';
 
-const COBBLE = '#2c3552';
-const PAVING = '#465072';
+const COBBLE = '#252d49';
+const PAVING = '#434d70';
 const LAWN = '#1f3b40';
 const QUAY = '#56618a';
 const STONES = ['#5b678f', '#66708f', '#6a6488', '#54698c', '#70739a', '#5c5f86'];
@@ -16,7 +16,7 @@ export const CHANNEL = 0.34; // canal width, in tiles
 export const DEPTH = 0.085;
 
 const tall = {
-  cathedral: 2.75, watchtower: 2.05, corner_tower: 1.75, clock_tower: 2.15, archway: 1.35,
+  cathedral: 3.7, watchtower: 2.05, corner_tower: 1.75, clock_tower: 2.15, archway: 1.35,
   house_crooked: 1.55, house_gable: 1.45, cottage: 1.05, manor: 1.6,
   row_house: 1.4, row_end_left: 1.45, row_end_right: 1.45,
   grove: 0.95, graveyard: 0.75, garden: 0.8, garden_corner: 0.85, garden_walk: 0.7, hedge: 0.5,
@@ -101,6 +101,10 @@ function trace(k, parts, dz = 0) {
   }
 }
 
+// Water sits below the rim, so on screen it is shifted down. Reaching past the tile edge keeps
+// that shift from opening a gap at the seam between two tiles.
+const past = ([x0, y0, x1, y1]) => [x0 === 0 ? -0.3 : x0, y0 === 0 ? -0.3 : y0, x1, y1];
+
 function canal(k, side) {
   const { ctx } = k;
   const rim = channel(side, CHANNEL + 0.13);
@@ -117,7 +121,7 @@ function canal(k, side) {
   trace(k, parts);
   ctx.fillStyle = '#20284a';
   ctx.fill();
-  trace(k, parts, -DEPTH);
+  trace(k, parts.map(past), -DEPTH);
   ctx.fillStyle = '#0a1024';
   ctx.fill();
   ctx.restore();
@@ -148,14 +152,14 @@ export function blood(k, side, reach, inward, middle) {
     wet.push(d === 0 ? [x0, y0, x1, y0 + (y1 - y0) * g] : d === 1 ? [x1 - (x1 - x0) * g, y0, x1, y1]
       : d === 2 ? [x0, y1 - (y1 - y0) * g, x1, y1] : [x0, y0, x0 + (x1 - x0) * g, y1]);
   }
-  trace(k, wet, -DEPTH + 0.015);
+  trace(k, wet.map(past), -DEPTH + 0.015);
   ctx.fillStyle = '#b00d22';
   ctx.fill();
   ctx.restore();
 }
 
 // Where the fountain bowls stand on the cathedral tile.
-export const BOWLS = [[0.93, 0.5], [0.5, 0.95]];
+export const BOWLS = [[1.17, 0.5], [0.5, 1.17]];
 
 // ---- standing parts ----
 
@@ -272,8 +276,9 @@ function crenels(k, [x0, y0, x1, y1], z, color, n = 3) {
 
 const draw = {
   cathedral(k) {
-    const wall = '#7480ad';
-    const roof = '#3a427c';
+    const wall = '#8c98ca';
+    const roof = '#39479a';
+    k.grow = 1.4;
     k.box([0.14, 0.08, 0.86, 0.86], 0, 0.07, '#525d88');
     const aisle = [0.2, 0.14, 0.8, 0.74];
     k.box(aisle, 0.07, 0.5, wall);
@@ -291,15 +296,17 @@ const draw = {
       k.line([k.at(0.66, y, 0.86), k.at(0.82, y, 0.52)], '#8c97c6', 0.026);
       k.spire([0.79, y - 0.025, 0.84, y + 0.025], 0.52, 0.16, '#6a76ab', 0);
     }
-    const front = [0.36, 0.7, 0.64, 0.84];
-    k.box(front, 0.07, 1.12, '#7e8aba');
-    k.gable(front, 1.12, 0.3, roof, '#7e8aba', 'y', 0.02);
+    const front = [0.3, 0.7, 0.7, 0.84];
+    k.box(front, 0.07, 1.12, '#98a4d6');
+    k.gable(front, 1.12, 0.3, roof, '#98a4d6', 'y', 0.02);
     const f = k.face(front, 2);
-    k.door(f, 0.5, 0.52, 0.4, '#15122a');
-    rose(k, f, 0.5, 0.78);
-    for (const x of [0.17, 0.64]) {
-      const t = [x, 0.68, x + 0.19, 0.87];
-      k.box(t, 0.07, 1.36, '#808cbc');
+    k.door(f, 0.5, 0.42, 0.42, '#15122a');
+    for (const a of [0.14, 0.86]) k.window(f, a, 0.2, 0.14, 0.24, { lit: 1 });
+    rose(k, f, 0.5, 0.8);
+    k.window(f, 0.5, 1.12, 0.16, 0.14, { lit: 1 });
+    for (const x of [0.13, 0.7]) {
+      const t = [x, 0.66, x + 0.17, 0.85];
+      k.box(t, 0.07, 1.36, '#9ca8da');
       for (const side of SIDES) {
         const m = k.face(t, side);
         k.window(m, 0.5, 0.26, 0.34, 0.26, { lit: 1 });
@@ -308,10 +315,11 @@ const draw = {
         for (const z of [0.58, 0.98]) k.line([m(0, z), m(1, z)], 'rgba(180,194,240,0.45)', 0.016);
       }
       k.spire(t, 1.36, 0.82, roof, 0.02);
-      const [tx, ty] = k.at(x + 0.095, 0.775, 2.18);
+      const [tx, ty] = k.at(x + 0.085, 0.755, 2.18);
       k.line([[tx, ty + k.tw * 0.02], [tx, ty - k.tw * 0.09]], '#c9d4ff', 0.018);
       k.line([[tx - k.tw * 0.03, ty - k.tw * 0.055], [tx + k.tw * 0.03, ty - k.tw * 0.055]], '#c9d4ff', 0.018);
     }
+    k.grow = 1;
     // The fountain: one bowl over each canal the viewer can see.
     for (const [x, y] of BOWLS) {
       k.drum(x, y, 0.05, 0, 0.2, '#6a76a6');
@@ -401,7 +409,8 @@ const draw = {
       k.line([k.at(x - 0.14, y, 0.1), k.at(x - 0.14, y, 0.42)], '#4d4868', 0.026);
       k.line([k.at(x + 0.14, y, 0.1), k.at(x + 0.14, y, 0.42)], '#4d4868', 0.026);
     }
-    k.gable([x - 0.17, y - 0.1, x + 0.17, y + 0.1], 0.4, 0.13, '#4a4170', '#4d4868', 'x', 0.02);
+    k.gable([x - 0.17, y - 0.1, x + 0.17, y + 0.1], 0.4, k.between(0.1, 0.2), k.pick(ROOFS), '#4d4868', k.pick(['x', 'y']), 0.02);
+    if (k.rand() < 0.5) k.drum(x + 0.24, y + 0.16, 0.06, 0, 0.1, '#6d6080');
     k.lamp(x, y + 0.1, 0.33, 0.045);
   },
 
@@ -566,7 +575,8 @@ const draw = {
     k.box(t, 0.14, h, wall);
     timber(k, t, 0.5, 0.52);
     rows(k, t, 0.24, 0.74, { cols: [1, 1], h: 0.2, w: 0.1 });
-    for (const s of SIDES) clock(k, k.face(t, s), h - 0.2);
+    clock(k, k.face(t, 2), h - 0.2);
+    k.window(k.face(t, 1), 0.5, h - 0.3, 0.3, 0.22);
     k.box([0.26, 0.26, 0.74, 0.74], h, h + 0.06, wall);
     k.spire([0.28, 0.28, 0.72, 0.72], h + 0.06, 0.68, k.pick(ROOFS), 0.03);
   },
@@ -709,7 +719,7 @@ function rose(k, m, a, z) {
   if (k.mode === 'shadow') return;
   const { ctx } = k;
   const [cx, cy] = m(a, z);
-  const r = k.tw * 0.095;
+  const r = k.tw * k.grow * 0.1;
   ctx.save();
   ctx.translate(cx, cy);
   ctx.transform(0.86, 0.32, 0, 1, 0, 0);

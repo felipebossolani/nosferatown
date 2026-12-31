@@ -5,9 +5,10 @@
 // Modes: 'body' paints the tile, 'glow' paints only its lit windows (solid shapes in front erase
 // them), 'shadow' paints the ground shadow.
 
-const LIGHT = { left: 1, right: 0.6, top: 1.22 };
+const LIGHT = { left: 1.1, right: 0.58, top: 1.25 };
 const INK = 'rgba(7,9,22,0.62)';
 const SHADOW = [0.62, -0.1];
+export const RISE = 0.8; // screen height of one tile width
 
 export function random(seed) {
   let a = seed >>> 0;
@@ -67,6 +68,7 @@ export class Kit {
     this.mode = mode;
     this.rand = random(seed);
     this.lean = 0;
+    this.grow = 1; // the cathedral is drawn larger than life
     this.smoke = [];
     this.lamps = [];
     ctx.lineJoin = 'round';
@@ -78,7 +80,12 @@ export class Kit {
 
   // Tile space to screen, after rotation has been applied to x and y.
   at(x, y, z = 0) {
-    return [((x - y) / 2 + this.lean * z) * this.tw, ((x + y) * this.th) / 2 - z * this.tw * 0.86];
+    if (this.grow !== 1) {
+      x = 0.5 + (x - 0.5) * this.grow;
+      y = 0.5 + (y - 0.5) * this.grow;
+      z *= this.grow;
+    }
+    return [((x - y) / 2 + this.lean * z) * this.tw, ((x + y) * this.th) / 2 - z * this.tw * RISE];
   }
 
   spin(u, v) {
@@ -248,8 +255,8 @@ export class Kit {
     const { ctx } = this;
     const [cx, by] = this.at(x, y, z0);
     const [tx, ty] = this.at(x, y, z1);
-    const rx = r * this.tw * 0.707;
-    const ry = r * this.th * 0.707;
+    const rx = r * this.grow * this.tw * 0.707;
+    const ry = r * this.grow * this.th * 0.707;
     ctx.beginPath();
     ctx.moveTo(cx - rx, by);
     ctx.ellipse(cx, by, rx, ry, 0, Math.PI, 0, true);
@@ -274,8 +281,8 @@ export class Kit {
     const { ctx } = this;
     const [cx, cy] = this.at(x, y, z);
     const [tx, ty] = this.at(x, y, z + h);
-    const rx = r * this.tw * 0.707;
-    const ry = r * this.th * 0.707;
+    const rx = r * this.grow * this.tw * 0.707;
+    const ry = r * this.grow * this.th * 0.707;
     ctx.beginPath();
     ctx.moveTo(cx - rx, cy);
     ctx.ellipse(cx, cy, rx, ry, 0, Math.PI, 0, true);
@@ -385,12 +392,12 @@ export class Kit {
     const { ctx } = this;
     const [sx, sy] = this.at(x, y, z);
     if (this.mode === 'glow') {
-      const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 5 * this.tw);
+      const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 4.3 * this.tw);
       g.addColorStop(0, 'rgba(255,214,130,0.9)');
-      g.addColorStop(0.18, 'rgba(255,190,96,0.42)');
+      g.addColorStop(0.18, 'rgba(255,190,96,0.34)');
       g.addColorStop(1, 'rgba(255,170,70,0)');
       ctx.fillStyle = g;
-      ctx.fillRect(sx - r * 5 * this.tw, sy - r * 5 * this.tw, r * 10 * this.tw, r * 10 * this.tw);
+      ctx.fillRect(sx - r * 4.3 * this.tw, sy - r * 4.3 * this.tw, r * 8.6 * this.tw, r * 8.6 * this.tw);
     }
     ctx.beginPath();
     ctx.arc(sx, sy, r * 0.55 * this.tw, 0, 7);

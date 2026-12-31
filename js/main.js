@@ -158,7 +158,7 @@ function resize() {
   const small = innerWidth <= 860;
   const medium = innerWidth <= 1080;
   const paddings = link.record ? { top: 24, bottom: 24, side: 8 }
-    : small ? { top: 92, bottom: 176, side: 6 } : { top: 30, bottom: medium ? 110 : 40, side: 16 };
+    : small ? { top: innerHeight > 700 ? 150 : 92, bottom: 176, side: 6 } : { top: 30, bottom: medium ? 110 : 40, side: 16 };
   // Three device pixels per point is more than the eye needs and a lot for a phone to fill.
   stage.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2), paddings);
 }

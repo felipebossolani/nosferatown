@@ -1,5 +1,5 @@
 // Draws a scheduled town at a given moment: sky, ground, blood, shadows, standing tiles, weather.
-import { Kit, mix, random } from './iso.js';
+import { Kit, mix, random, RISE } from './iso.js';
 import { ground, standing, blood, HEIGHTS, BOWLS } from './art.js';
 import { KIND, SOCKET } from './tiles.js';
 import { optionsAt } from './timeline.js';
@@ -33,6 +33,7 @@ export class Stage {
     this.sprites = new Map();
     this.paddings = { top: 0, bottom: 0, side: 0 };
     this.fogSheet = fogTexture();
+    this.puff = puffTexture();
   }
 
   setPlan(plan, seed) {
@@ -74,7 +75,7 @@ export class Stage {
     const { top, bottom, side } = this.paddings;
     const across = (w + h) / 2;
     const portrait = this.height > this.width;
-    this.pitch = portrait ? 0.66 : 0.55;
+    this.pitch = portrait ? 0.7 : 0.56;
     const room = this.height - top - bottom;
     const head = 1.1; // the tallest roofs at the back
     const fit = Math.min((this.width - side * 2) / across, room / (across * this.pitch + head));
@@ -94,7 +95,7 @@ export class Stage {
   }
 
   screen(x, y, z = 0) {
-    return [((x - y) * this.tw) / 2 + this.ox, ((x + y) * this.th) / 2 - z * this.tw * 0.86 + this.oy];
+    return [((x - y) * this.tw) / 2 + this.ox, ((x + y) * this.th) / 2 - z * this.tw * RISE + this.oy];
   }
 
   // The cell under a point in CSS pixels, or -1. Standing tiles win over the ground behind them.
@@ -145,8 +146,8 @@ export class Stage {
     s = { body: null, glow: null, smoke: [], key };
     this.sprites.set(key, s);
     if (!tall) return s;
-    const w = this.tw * 1.7;
-    const h = tall * this.tw * 0.9 + this.th * 1.3;
+    const w = this.tw * (v.kind === KIND.cathedral ? 2.6 : 1.7);
+    const h = tall * this.tw * 0.9 + this.th * 1.6;
     s.dx = -w / 2;
     s.dy = -(tall * this.tw * 0.9 + this.th * 0.1);
     for (const mode of ['body', 'glow']) {
@@ -206,9 +207,9 @@ export class Stage {
     const r = Math.min(W, H) * (portrait ? 0.15 : 0.105);
     const mx = W * (portrait ? 0.74 : 0.8);
     const my = H * (portrait ? 0.2 : 0.19);
-    const halo = ctx.createRadialGradient(mx, my, r * 0.8, mx, my, r * 5);
-    halo.addColorStop(0, 'rgba(178,198,255,0.34)');
-    halo.addColorStop(1, 'rgba(178,198,255,0)');
+    const halo = ctx.createRadialGradient(mx, my, r * 0.8, mx, my, r * 7);
+    // Falls off smoothly so the halo has no visible rim.
+    for (let i = 0; i <= 10; i++) halo.addColorStop(i / 10, `rgba(178,198,255,${(0.32 * (1 - i / 10) ** 2.4).toFixed(4)})`);
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, W, H);
     const moon = ctx.createRadialGradient(mx - r * 0.35, my - r * 0.3, r * 0.1, mx, my, r);
@@ -218,12 +219,17 @@ export class Stage {
     ctx.beginPath();
     ctx.arc(mx, my, r, 0, 7);
     ctx.fill();
-    ctx.fillStyle = 'rgba(132,148,200,0.32)';
-    for (const [a, b, q] of [[-0.3, -0.2, 0.22], [0.25, 0.15, 0.3], [-0.1, 0.45, 0.16], [0.35, -0.4, 0.13]]) {
-      ctx.beginPath();
-      ctx.arc(mx + a * r, my + b * r, q * r, 0, 7);
-      ctx.fill();
+    ctx.save();
+    ctx.clip();
+    for (const [a, b, q] of [[-0.34, -0.3, 0.42], [0.3, 0.1, 0.5], [-0.1, 0.55, 0.36], [0.45, -0.5, 0.26], [-0.62, 0.2, 0.24]]) {
+      const sea = ctx.createRadialGradient(mx + a * r, my + b * r, 0, mx + a * r, my + b * r, q * r);
+      sea.addColorStop(0, 'rgba(118,136,194,0.36)');
+      sea.addColorStop(0.6, 'rgba(118,136,194,0.22)');
+      sea.addColorStop(1, 'rgba(118,136,194,0)');
+      ctx.fillStyle = sea;
+      ctx.fillRect(mx - r, my - r, r * 2, r * 2);
     }
+    ctx.restore();
     // Far hills with a few lonely spires.
     for (const [base, amp, tone, seed] of [[0.5, 0.1, '#1d2650', 3], [0.6, 0.12, '#182046', 9]]) {
       const hills = random(seed);
@@ -285,7 +291,9 @@ export class Stage {
       const out = [];
       for (let i = 0; i <= 26; i++) {
         const t = i / 26;
-        out.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + deep * this.tw * (0.62 + rand() * 0.5)]);
+        // Thin at the side corners, deep under the front one, like a rock torn from the ground.
+        const under = 0.12 + 1.5 * (y1 > y0 ? t : 1 - t) ** 0.8;
+        out.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + deep * this.tw * under * (0.75 + rand() * 0.4)]);
       }
       return out;
     };
@@ -397,7 +405,7 @@ export class Stage {
   }
 
   // Slow streaks of light that travel with the current.
-  glints(ctx, t) {
+  glints(ctx, t, wall) {
     if (this.calm) return;
     const { town } = this.plan;
     ctx.lineCap = 'round';
@@ -406,7 +414,7 @@ export class Stage {
       if (this.shown(c, t) !== town || this.wet(c, t) < 1) continue;
       const v = this.variants[town.cells[c]];
       if (v.kind !== KIND.canal) continue;
-      const phase = ((t / 1500 - town.dist[c] * 0.37 + (c % 5) * 0.13) % 1 + 1) % 1;
+      const phase = ((wall / 1500 - town.dist[c] * 0.37 + (c % 5) * 0.13) % 1 + 1) % 1;
       const ins = [];
       const outs = [];
       for (let d = 0; d < 4; d++) {
@@ -431,7 +439,7 @@ export class Stage {
     }
   }
 
-  fountain(ctx, t) {
+  fountain(ctx, t, wall) {
     const { plan } = this;
     const c = plan.town.cells.findIndex((v) => this.variants[v].kind === KIND.cathedral);
     const on = plan.from ? 1 : clamp((t - plan.wake) / 260);
@@ -448,7 +456,7 @@ export class Stage {
       ctx.lineCap = 'round';
       for (let i = 0; i < 5; i++) {
         const a = -1 + i * 0.5;
-        const rise = s * (0.2 + 0.03 * Math.sin(t / 170 + i * 1.9)) * on;
+        const rise = s * (0.2 + 0.03 * Math.sin((this.calm ? 0 : wall) / 170 + i * 1.9)) * on;
         ctx.strokeStyle = i % 2 ? '#e0324a' : '#b80d25';
         ctx.lineWidth = Math.max(1, s * 0.022);
         ctx.beginPath();
@@ -571,17 +579,18 @@ export class Stage {
     if (amount <= 0) return;
     const { width: W, height: H } = this.canvas;
     const drift = this.calm ? 0 : t;
-    ctx.globalAlpha = amount;
+    ctx.globalAlpha = amount * 0.55;
     for (const [speed, top, tall, stretch] of [[0.011, 0.06, 0.8, 1.7], [-0.017, 0.34, 0.75, 2.2]]) {
-      const w = W * stretch;
-      const x = (((drift * speed * this.dpr) % w) + w) % w;
+      // Whole pixels only: a fractional edge would show as a line where the copies meet.
+      const w = Math.round(W * stretch);
+      const x = Math.round((((drift * speed * this.dpr) % w) + w) % w);
       ctx.drawImage(this.fogSheet, x - w, H * top, w, H * tall);
       ctx.drawImage(this.fogSheet, x, H * top, w, H * tall);
     }
     ctx.globalAlpha = 1;
   }
 
-  smoke(ctx, t) {
+  smoke(ctx, t, wall) {
     if (this.calm) return;
     const { town } = this.plan;
     for (let c = 0; c < town.w * town.h; c++) {
@@ -591,29 +600,27 @@ export class Stage {
       const [x, y] = this.screen(c % town.w, Math.floor(c / town.w));
       const [px, py] = s.smoke[0];
       for (let i = 0; i < 4; i++) {
-        const k = (t / 3600 + i / 4 + (c % 7) / 7) % 1;
-        ctx.globalAlpha = 0.26 * Math.sin(k * Math.PI);
-        ctx.fillStyle = '#a9b6de';
-        ctx.beginPath();
-        ctx.arc(x + px + (k * 0.32 + Math.sin(k * 5 + c) * 0.05) * this.tw, y + py - k * this.tw * 0.72, this.tw * (0.035 + k * 0.1), 0, 7);
-        ctx.fill();
+        const k = (wall / 3600 + i / 4 + (c % 7) / 7) % 1;
+        ctx.globalAlpha = 0.5 * Math.sin(k * Math.PI);
+        const r = this.tw * (0.07 + k * 0.17);
+        ctx.drawImage(this.puff, x + px + (k * 0.32 + Math.sin(k * 5 + c) * 0.05) * this.tw - r, y + py - k * this.tw * 0.72 - r, r * 2, r * 2);
       }
     }
     ctx.globalAlpha = 1;
   }
 
-  bats(ctx, t) {
-    if (this.calm || t < this.plan.wake) return;
+  bats(ctx, t, wall) {
+    if (this.calm || (!this.plan.from && t < this.plan.wake)) return;
     const { town } = this.plan;
     const [cx, cy] = this.screen(town.w / 2, town.h / 2, 2.6);
-    const seen = clamp((t - this.plan.wake) / 1500);
+    const seen = this.plan.from ? 1 : clamp((t - this.plan.wake) / 1500);
     ctx.fillStyle = '#080a1a';
     for (let i = 0; i < 9; i++) {
-      const a = t / (2700 + i * 310) + i * 2.1;
+      const a = wall / (2700 + i * 310) + i * 2.1;
       const x = cx + Math.cos(a) * this.tw * (2.2 + (i % 4) * 1.15);
       const y = cy + Math.sin(a * 1.3 + i) * this.tw * (0.55 + (i % 3) * 0.3) - (i % 3) * this.tw * 0.35;
       const s = this.tw * (0.12 + (i % 3) * 0.03);
-      const flap = Math.sin(t / 75 + i * 1.7) * 0.6;
+      const flap = Math.sin(wall / 75 + i * 1.7) * 0.6;
       ctx.globalAlpha = 0.9 * seen;
       ctx.beginPath();
       ctx.moveTo(x, y - s * 0.22);
@@ -646,7 +653,7 @@ export class Stage {
     // Partial cells go straight to the screen; full ones are kept.
     this.paintBlood(ctx, t);
     ctx.drawImage(this.bloodLayer, 0, 0);
-    this.glints(ctx, t);
+    this.glints(ctx, t, wall);
     ctx.globalAlpha = 0.42;
     ctx.drawImage(this.shadowLayer, 0, 0);
     ctx.globalAlpha = 1;
@@ -666,9 +673,9 @@ export class Stage {
       this.bakedAt = null;
       this.drawStanding(ctx, t);
     }
-    this.fountain(ctx, wall);
-    this.smoke(ctx, wall);
-    this.bats(ctx, wall);
+    this.fountain(ctx, t, wall);
+    this.smoke(ctx, t, wall);
+    this.bats(ctx, t, wall);
     const built = plan.from ? 1 : clamp(t / plan.builtAt);
     this.fog(ctx, wall, 0.2 + 0.75 * (1 - built) ** 1.5);
     if (this.showOptions && t < plan.builtAt) this.drawCounts(ctx, t);
@@ -696,6 +703,17 @@ export class Stage {
   }
 }
 
+function puffTexture() {
+  const c = sheet(64, 64);
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(178,190,228,0.8)');
+  g.addColorStop(1, 'rgba(178,190,228,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  return c;
+}
+
 function fogTexture() {
   const W = 512;
   const H = 256;
@@ -709,7 +727,7 @@ function fogTexture() {
     // Drawn twice so the texture repeats without a seam.
     for (const dx of [-W, 0, W]) {
       const g = ctx.createRadialGradient(x + dx, y, 0, x + dx, y, r);
-      g.addColorStop(0, 'rgba(158,176,226,0.17)');
+      g.addColorStop(0, 'rgba(158,176,226,0.36)');
       g.addColorStop(1, 'rgba(158,176,226,0)');
       ctx.fillStyle = g;
       ctx.fillRect(x + dx - r, y - r, r * 2, r * 2);
