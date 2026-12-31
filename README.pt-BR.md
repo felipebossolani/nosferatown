@@ -69,3 +69,7 @@ Criado por Felipe Bossolani ·
 [GitHub](https://github.com/felipebossolani)
 
 Baseado no algoritmo [Wave Function Collapse](https://github.com/mxgmn/WaveFunctionCollapse), de Maxim Gumin. Fontes: Grenze Gotisch e Alegreya Sans, sob a SIL Open Font License (textos em `fonts/`).
+
+## Licença
+
+[MIT](LICENSE). As fontes e outras partes de terceiros mantêm as próprias licenças, listadas em [THIRD-PARTY.md](THIRD-PARTY.md).

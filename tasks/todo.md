@@ -14,4 +14,4 @@
 - Smoke, bats and the fountain follow real time, so they keep moving after the clock stops.
 - `npm test` failed on Node 22 because it was given a folder; it now names the test files.
 - Not checked: a real phone, Safari, Firefox, and how the sound feels to a listener.
-- Open choice: the repository has no license.
+- Licensed under MIT; third-party parts are listed in `THIRD-PARTY.md`.
