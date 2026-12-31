@@ -1,0 +1,108 @@
+/// The WebAssembly surface. Codes and numbers only; every word the player reads lives in JS.
+namespace nosferatown
+
+/// `u32` words per decision log entry: `cell | what << 16`, then the option set, low word first.
+pub const ENTRY_WORDS: u64 = 5
+pub const TILE_BYTES: u64 = 8
+pub const BAD_REQUEST: i32 = -1
+
+priv fn board_ok(w: u32, h: u32, cells: u64) -> bool {
+    let a: u64 = w.to_u64()
+    let b: u64 = h.to_u64()
+    a >= 8 && b >= 8 && a <= 32 && b <= 32 && a * b <= MAX_CELLS && cells >= a * b
+}
+
+priv fn write_town(t: Town, mut cells: [u8], mut locks: [u8], mut log: [u32], mut info: [u32]) {
+    for i in 0..t.cells.len() {
+        cells[i] = t.cells[i]
+        locks[i] = t.locks[i]
+    }
+    let room: u64 = log.len() / ENTRY_WORDS
+    let count: u64 = std.num.min(t.log.len(), room)
+    for i in 0..count {
+        let e: Entry = t.log[i]
+        let at: u64 = i * ENTRY_WORDS
+        log[at] = e.cell.to_u32() | (e.what << 16)
+        log[at + 1] = e.options.lo.to_u32()
+        log[at + 2] = (e.options.lo >> 32).to_u32()
+        log[at + 3] = e.options.hi.to_u32()
+        log[at + 4] = (e.options.hi >> 32).to_u32()
+    }
+    info[0] = count.to_u32()
+    info[1] = t.attempts.to_u32()
+    info[2] = t.backtracks.to_u32()
+    info[3] = if t.fallback { 1 } else { 0 }
+}
+
+/// Writes 8 bytes per variant: base, turn, kind, weight, then the four edges. Returns the count.
+@export("nt_tiles")
+pub fn export_tiles(mut out: [u8]) -> u32 {
+    let r: Rules = Rules.new()
+    if out.len() < r.variants.len() * TILE_BYTES { return 0 }
+    for i in 0..r.variants.len() {
+        let v: Variant = r.variants[i]
+        let at: u64 = i * TILE_BYTES
+        out[at] = v.base
+        out[at + 1] = v.turn
+        out[at + 2] = v.kind
+        out[at + 3] = v.weight.to_u8()
+        for d in 0..4u64 { out[at + 4 + d] = v.side[d] }
+    }
+    r.variants.len().to_u32()
+}
+
+@export("nt_hash")
+pub fn export_hash(text: [u8]) -> u32 { hash_text(text) }
+
+@export("nt_generate")
+pub fn export_generate(seed: u32, w: u32, h: u32, mut cells: [u8], mut locks: [u8], mut log: [u32], mut info: [u32]) -> i32 {
+    if !board_ok(w, h, cells.len()) || locks.len() < cells.len() || info.len() < 4 { return BAD_REQUEST }
+    let made: Option<Town> = generate(Rules.new(), seed.to_u64(), w.to_u64(), h.to_u64())
+    if made is .Some(t) {
+        write_town(t, mut cells, mut locks, mut log, mut info)
+        return DONE
+    }
+    BAD_REQUEST
+}
+
+@export("nt_edit")
+pub fn export_edit(seed: u32, index: u32, w: u32, h: u32, what: u32, cell: u32, mut cells: [u8], mut locks: [u8], mut log: [u32], mut info: [u32]) -> i32 {
+    if !board_ok(w, h, cells.len()) || locks.len() < cells.len() || info.len() < 4 { return BAD_REQUEST }
+    if what > EDIT_TOWER || cell >= w * h { return BAD_REQUEST }
+    let r: Rules = Rules.new()
+    let n: u64 = (w * h).to_u64()
+    let town: Town = Town {
+        cells: cells[0..n].to_vec(),
+        locks: locks[0..n].to_vec(),
+        log: [],
+        attempts: 0,
+        backtracks: 0,
+        fallback: false,
+    }
+    if validate(r, w.to_u64(), h.to_u64(), town.cells) != 0 { return BAD_REQUEST }
+    let result: Edited = edit(r, seed.to_u64(), index.to_u64(), w.to_u64(), h.to_u64(), town, what, cell.to_u64())
+    match result {
+        .Changed(t) => {
+            write_town(t, mut cells, mut locks, mut log, mut info)
+            DONE
+        }
+        .Refused(code) => code,
+    }
+}
+
+/// Writes the blood distance of every cell, 255 where none arrives. Returns the largest.
+@export("nt_flow")
+pub fn export_flow(w: u32, h: u32, cells: [u8], mut dist: [u8]) -> i32 {
+    if !board_ok(w, h, cells.len()) || dist.len() < cells.len() { return BAD_REQUEST }
+    let r: Rules = Rules.new()
+    for i in 0..(w * h).to_u64() {
+        if cells[i].to_u64() >= r.variants.len() { return BAD_REQUEST }
+    }
+    flow(r, w.to_u64(), h.to_u64(), cells, mut dist).to_i32()
+}
+
+@export("nt_validate")
+pub fn export_validate(w: u32, h: u32, cells: [u8]) -> u32 {
+    if !board_ok(w, h, cells.len()) { return BAD_TILE }
+    validate(Rules.new(), w.to_u64(), h.to_u64(), cells)
+}

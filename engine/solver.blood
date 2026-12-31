@@ -1,0 +1,366 @@
+/// Wave Function Collapse with a global connectivity rule and bounded backtracking.
+namespace nosferatown
+
+pub const LOG_NARROW: u32 = 0
+pub const LOG_DECIDE: u32 = 1
+pub const LOG_OPEN: u32 = 2
+
+/// One line of the decision log: what `cell` can still be after this moment.
+@derive(Copy)
+pub struct Entry {
+    pub what: u32
+    pub cell: u64
+    pub options: Set
+}
+
+/// What a cell could be before a change, to take the change back.
+@derive(Copy)
+struct Change {
+    cell: u64
+    before: Set
+}
+
+@derive(Copy)
+struct Guess {
+    cell: u64
+    variant: u64
+    changes: u64
+    entries: u64
+}
+
+pub struct Solver {
+    pub w: u64
+    pub h: u64
+    pub options: Vec<Set>
+    pub log: Vec<Entry>
+    pub backtracks: u64
+    /// Least number of canal cells the town must keep possible.
+    pub least_canals: u64
+    priv changes: Vec<Change>
+    priv guesses: Vec<Guess>
+    priv queue: Vec<u64>
+    priv queued: Vec<bool>
+    priv wet: Vec<bool>
+    priv paved: Vec<bool>
+    priv frontier: Vec<u64>
+}
+
+pub fn Solver.new(w: u64, h: u64, move options: Vec<Set>) -> Solver {
+    let n: u64 = w * h
+    Solver {
+        w,
+        h,
+        options,
+        log: [],
+        backtracks: 0,
+        least_canals: 0,
+        changes: [],
+        guesses: [],
+        queue: [],
+        queued: Vec.filled(n, false),
+        wet: Vec.filled(n, false),
+        paved: Vec.filled(n, false),
+        frontier: [],
+    }
+}
+
+/// Narrows a cell to `keep`. False when nothing is left.
+priv fn narrow(mut s: Solver, cell: u64, keep: Set, what: u32) -> bool {
+    let before: Set = s.options[cell]
+    let after: Set = before.and(keep)
+    if after == before { return true }
+    s.changes.push(Change { cell, before })
+    s.options[cell] = after
+    s.log.push(Entry { what, cell, options: after })
+    if !s.queued[cell] {
+        s.queued[cell] = true
+        s.queue.push(cell)
+    }
+    !after.none()
+}
+
+/// Local rule: neighbors must agree on the edge between them.
+priv fn settle_edges(mut s: Solver, r: Rules) -> bool {
+    while !s.queue.is_empty() {
+        let last: u64 = s.queue.len() - 1
+        let cell: u64 = s.queue[last]
+        s.queue.truncate(last)
+        s.queued[cell] = false
+        let here: Set = s.options[cell]
+        for dir in 0..4u64 {
+            let to: u64 = neighbor(s.w, s.h, cell, dir)
+            if to == NOWHERE { continue }
+            let fits: Set = NONE
+            let back: u64 = (dir + 2) % 4
+            for socket in 0..SOCKETS {
+                if here.meets(r.by_side[dir * SOCKETS + socket]) {
+                    fits = fits.or(r.by_side[back * SOCKETS + socket])
+                }
+            }
+            if !narrow(mut s, to, fits, LOG_NARROW) { return false }
+        }
+    }
+    true
+}
+
+/// Global rule: floods the canals and streets that are still possible from the cathedral and
+/// removes whatever can no longer be reached. Exact once every cell is decided.
+priv fn settle_paths(mut s: Solver, r: Rules) -> bool {
+    let n: u64 = s.w * s.h
+    let canals: Set = r.by_kind[KIND_CANAL.to_u64()]
+    let church: Set = r.by_kind[KIND_CATHEDRAL.to_u64()]
+    let streets: Set = r.by_kind[KIND_STREET.to_u64()]
+    let buildings: Set = r.by_kind[KIND_HOUSE.to_u64()].or(r.by_kind[KIND_TOWER.to_u64()])
+    s.frontier.clear()
+    for i in 0..n {
+        s.wet[i] = s.options[i].meets(church)
+        s.paved[i] = false
+        if s.wet[i] { s.frontier.push(i) }
+    }
+    let head: u64 = 0
+    while head < s.frontier.len() {
+        let at: u64 = s.frontier[head]
+        head += 1
+        for dir in 0..4u64 {
+            let to: u64 = neighbor(s.w, s.h, at, dir)
+            if to == NOWHERE { continue }
+            if s.wet[to] || !s.options[to].meets(canals) { continue }
+            let back: u64 = (dir + 2) % 4
+            if s.options[at].meets(r.by_side[dir * SOCKETS + 4]) && s.options[to].meets(r.by_side[back * SOCKETS + 4]) {
+                s.wet[to] = true
+                s.frontier.push(to)
+            }
+        }
+    }
+    let canal_cells: u64 = s.frontier.len() - 1
+    if canal_cells < s.least_canals { return false }
+    head = 0
+    while head < s.frontier.len() {
+        let at: u64 = s.frontier[head]
+        head += 1
+        let from_canal: bool = s.wet[at] && s.options[at].meets(canals)
+        for dir in 0..4u64 {
+            let to: u64 = neighbor(s.w, s.h, at, dir)
+            if to == NOWHERE { continue }
+            if s.paved[to] || !s.options[to].meets(streets) { continue }
+            let back: u64 = (dir + 2) % 4
+            let joined: bool = s.paved[at] && s.options[at].meets(r.by_side[dir * SOCKETS + 3]) && s.options[to].meets(r.by_side[back * SOCKETS + 3])
+            if from_canal || joined {
+                s.paved[to] = true
+                s.frontier.push(to)
+            }
+        }
+    }
+    for i in 0..n {
+        let keep: Set = r.all
+        if !s.wet[i] { keep = keep.minus(canals) }
+        if !s.paved[i] { keep = keep.minus(streets) }
+        let doors: Set = NONE
+        for dir in 0..4u64 {
+            let to: u64 = neighbor(s.w, s.h, i, dir)
+            if to == NOWHERE { continue }
+            if s.paved[to] || (s.wet[to] && s.options[to].meets(canals)) {
+                doors = doors.or(r.by_side[dir * SOCKETS].and(buildings))
+            }
+        }
+        keep = keep.minus(buildings).or(keep.and(doors))
+        if !narrow(mut s, i, keep, LOG_NARROW) { return false }
+    }
+    true
+}
+
+/// Applies both rules until nothing changes. False on a contradiction.
+pub fn Solver.settle(mut s: Solver, r: Rules) -> bool {
+    loop {
+        let ok: bool = settle_edges(mut s, r) && settle_paths(mut s, r)
+        if !ok {
+            for c in s.queue { s.queued[c] = false }
+            s.queue.clear()
+            return false
+        }
+        if s.queue.is_empty() { return true }
+    }
+}
+
+/// Marks every cell as changed, so the first `settle` looks at the whole board.
+pub fn Solver.wake(mut s: Solver) {
+    for i in 0..s.w * s.h {
+        if !s.queued[i] {
+            s.queued[i] = true
+            s.queue.push(i)
+        }
+    }
+}
+
+/// Forgets how the current options came to be and logs the open cells as the starting point.
+pub fn Solver.begin(mut s: Solver) {
+    s.log.clear()
+    s.changes.clear()
+    s.guesses.clear()
+    for i in 0..s.w * s.h {
+        if !s.options[i].single() { s.log.push(Entry { what: LOG_OPEN, cell: i, options: s.options[i] }) }
+    }
+}
+
+/// The undecided cell with the fewest options; ties go to the seeded generator.
+priv fn pick_cell(s: Solver, mut rng: Rng) -> u64 {
+    let best: u64 = 1000
+    let ties: u64 = 0
+    let found: u64 = NOWHERE
+    for i in 0..s.w * s.h {
+        let c: u64 = s.options[i].count()
+        if c < 2 || c > best { continue }
+        if c < best {
+            best = c
+            ties = 0
+        }
+        ties += 1
+        if rng.below(ties) == 0 { found = i }
+    }
+    found
+}
+
+/// Share of the board, in percent, below which a kind is favored. Indexed by kind.
+const SHARE: [u64; 7] = [0, 19, 16, 40, 6, 12, 3]
+const FAVOR: u64 = 12
+
+/// The weight of a variant right now. Kinds behind their share count more. Canals and streets
+/// are networks: while one is short its dead ends are held back, and once it has its share the
+/// dead ends are pushed and the forks held back, so it stops spreading. `forced` says the cell
+/// has to be canal or street, so none of this can start a network that has had its share.
+/// `served` holds the buildings that already have a decided way to the blood here; the others
+/// would be a bet on a street that may never come.
+priv fn weigh(r: Rules, v: u64, decided: u64, kinds: Vec<u64>, short: bool, forced: bool, served: Set) -> u64 {
+    let t: Variant = r.variants[v]
+    let k: u64 = t.kind.to_u64()
+    let behind: bool = if t.kind == KIND_CANAL { short } else { kinds[k] * 100 < SHARE[k] * decided }
+    if is_building(t.kind) && !served.has(v) { return 1 }
+    let network: bool = t.kind == KIND_CANAL || t.kind == KIND_STREET
+    if network && !behind && !forced { return 1 }
+    let mouths: u64 = 0
+    let paved: bool = false
+    for socket in t.side {
+        if (t.kind == KIND_CANAL && socket == CANAL) || (t.kind == KIND_STREET && socket == STREET) { mouths += 1 }
+        if t.kind == KIND_CANAL && socket == STREET { paved = true }
+    }
+    if paved && kinds[2] * 100 > SHARE[2] * decided { return 2 }
+    if mouths == 1 {
+        return if behind { 1 } else { t.weight * 60 }
+    }
+    if mouths > 2 && !behind { return 1 }
+    if behind { t.weight * FAVOR } else { t.weight }
+}
+
+/// Whether `at` already has a decided neighbor of kind `k`, not counting `except`.
+priv fn beside(s: Solver, r: Rules, at: u64, except: u64, k: u64) -> bool {
+    for dir in 0..4u64 {
+        let to: u64 = neighbor(s.w, s.h, at, dir)
+        if to == NOWHERE || to == except { continue }
+        if s.options[to].minus(r.by_kind[k]).none() { return true }
+    }
+    false
+}
+
+/// One of the cell's options, drawn by integer weight.
+priv fn pick_variant(s: Solver, r: Rules, cell: u64, mut rng: Rng) -> u64 {
+    let options: Set = s.options[cell]
+    let kinds: Vec<u64> = Vec.filled(KINDS, 0)
+    let decided: u64 = 0
+    for o in s.options {
+        if !o.single() { continue }
+        decided += 1
+        for k in 0..KINDS {
+            if o.meets(r.by_kind[k]) { kinds[k] += 1 }
+        }
+    }
+    let short: bool = kinds[1] * 100 < s.w * s.h * SHARE[1]
+    let networks: Set = r.by_kind[KIND_CANAL.to_u64()].or(r.by_kind[KIND_STREET.to_u64()])
+    let forced: bool = options.minus(networks).none()
+    let buildings: Set = r.by_kind[KIND_HOUSE.to_u64()].or(r.by_kind[KIND_TOWER.to_u64()])
+    let served: Set = NONE
+    // Canals running side by side, and streets doing the same, leave no room for houses. So an
+    // option is held back when it runs along its own kind, or heads for a cell that would.
+    let crowded: Set = NONE
+    for dir in 0..4u64 {
+        let to: u64 = neighbor(s.w, s.h, cell, dir)
+        if to == NOWHERE { continue }
+        let there: Set = s.options[to]
+        if there.minus(networks).none() { served = served.or(buildings.and(r.by_side[dir * SOCKETS])) }
+        for k in 1..3u64 {
+            let own: u64 = if k == KIND_CANAL.to_u64() { CANAL.to_u64() } else { STREET.to_u64() }
+            if there.minus(r.by_kind[k]).none() {
+                crowded = crowded.or(r.by_kind[k].minus(r.by_side[dir * SOCKETS + own]))
+            } else if beside(s, r, to, cell, k) {
+                crowded = crowded.or(r.by_kind[k].and(r.by_side[dir * SOCKETS + own]))
+            }
+        }
+    }
+    let weights: Vec<u64> = []
+    let total: u64 = 0
+    for v in 0..r.variants.len() {
+        let weight: u64 = if options.has(v) { weigh(r, v, decided, kinds, short, forced, served) } else { 0 }
+        if crowded.has(v) { weight = std.num.max(weight / 12, std.num.min(weight, 1)) }
+        weights.push(weight)
+        total += weight
+    }
+    let left: u64 = rng.below(total)
+    let last: u64 = 0
+    for v in 0..r.variants.len() {
+        if !options.has(v) { continue }
+        last = v
+        let weight: u64 = weights[v]
+        if left < weight { return v }
+        left -= weight
+    }
+    last
+}
+
+/// Decides one cell, going back over earlier decisions while the result is impossible.
+/// False when the backtracking budget or the decisions run out.
+pub fn Solver.decide(mut s: Solver, r: Rules, cell: u64, variant: u64, budget: u64) -> bool {
+    s.guesses.push(Guess { cell, variant, changes: s.changes.len(), entries: s.log.len() })
+    let ok: bool = narrow(mut s, cell, Set.of(variant), LOG_DECIDE) && s.settle(r)
+    while !ok {
+        if s.backtracks >= budget || s.guesses.is_empty() { return false }
+        s.backtracks += 1
+        let top: u64 = s.guesses.len() - 1
+        let g: Guess = s.guesses[top]
+        s.guesses.truncate(top)
+        let k: u64 = s.changes.len()
+        while k > g.changes {
+            k -= 1
+            let c: Change = s.changes[k]
+            s.options[c.cell] = c.before
+        }
+        s.changes.truncate(g.changes)
+        s.log.truncate(g.entries)
+        for c in s.queue { s.queued[c] = false }
+        s.queue.clear()
+        ok = narrow(mut s, g.cell, r.all.minus(Set.of(g.variant)), LOG_NARROW) && s.settle(r)
+    }
+    true
+}
+
+/// Runs to a finished town, or false when the budget runs out.
+pub fn Solver.finish(mut s: Solver, r: Rules, mut rng: Rng, budget: u64) -> bool {
+    loop {
+        let cell: u64 = pick_cell(s, mut rng)
+        if cell == NOWHERE { return true }
+        let variant: u64 = pick_variant(s, r, cell, mut rng)
+        if !s.decide(r, cell, variant, budget) { return false }
+    }
+}
+
+/// The decided town, one variant per cell.
+pub fn Solver.town(s: Solver, r: Rules) -> Vec<u8> {
+    let out: Vec<u8> = []
+    for o in s.options {
+        for v in 0..r.variants.len() {
+            if o.has(v) {
+                out.push(v.to_u8())
+                break
+            }
+        }
+    }
+    out
+}

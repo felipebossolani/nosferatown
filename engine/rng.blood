@@ -1,0 +1,36 @@
+/// Seeded randomness. SplitMix64: tiny, integer only, identical on every target.
+namespace nosferatown
+
+pub struct Rng {
+    priv state: u64
+}
+
+pub fn Rng.new(seed: u64) -> Rng { Rng { state: seed } }
+
+@overflow(wrap)
+pub fn Rng.next(mut r: Rng) -> u64 {
+    r.state = r.state + 0x9e3779b97f4a7c15
+    scramble(r.state)
+}
+
+/// A number in `0..n`. The bias is below 2^-50 for every range this engine uses.
+pub fn Rng.below(mut r: Rng, n: u64) -> u64 { r.next() % n }
+
+@overflow(wrap)
+pub fn scramble(x: u64) -> u64 {
+    let a: u64 = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9
+    let b: u64 = (a ^ (a >> 27)) * 0x94d049bb133111eb
+    b ^ (b >> 31)
+}
+
+/// Derives an independent seed from a seed and a number.
+@overflow(wrap)
+pub fn derive_seed(seed: u64, salt: u64) -> u64 { scramble(seed ^ scramble(salt + 0x9e3779b97f4a7c15)) }
+
+/// FNV-1a over the seed text, so any typed word is a town.
+@overflow(wrap)
+pub fn hash_text(text: [u8]) -> u32 {
+    let h: u32 = 0x811c9dc5
+    for c in text { h = (h ^ c.to_u32()) * 0x01000193 }
+    h
+}

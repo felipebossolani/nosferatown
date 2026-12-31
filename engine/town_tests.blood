@@ -1,0 +1,148 @@
+/// Property tests over many seeds. Split into ranges so they run side by side.
+namespace nosferatown
+
+priv fn check_seeds(from: u64, to: u64, w: u64, h: u64) -> u64 {
+    let r: Rules = Rules.new()
+    let fallbacks: u64 = 0
+    for seed in from..to {
+        let made: Option<Town> = generate(r, seed, w, h)
+        assert made.is_some()
+        if made is .Some(t) {
+            assert t.cells.len() == w * h
+            assert validate(r, w, h, t.cells) == 0
+            if t.fallback { fallbacks += 1 }
+        }
+    }
+    fallbacks
+}
+
+test "desktop towns obey every rule, seeds 0 to 249" { assert check_seeds(0, 250, 16, 16) <= 2 }
+test "desktop towns obey every rule, seeds 250 to 499" { assert check_seeds(250, 500, 16, 16) <= 2 }
+test "desktop towns obey every rule, seeds 500 to 749" { assert check_seeds(500, 750, 16, 16) <= 2 }
+test "desktop towns obey every rule, seeds 750 to 999" { assert check_seeds(750, 1000, 16, 16) <= 2 }
+test "phone towns obey every rule, seeds 0 to 499" { assert check_seeds(0, 500, 10, 16) <= 5 }
+test "phone towns obey every rule, seeds 500 to 999" { assert check_seeds(500, 1000, 10, 16) <= 5 }
+
+priv fn same_log(a: Vec<Entry>, b: Vec<Entry>) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0..a.len() {
+        if a[i].what != b[i].what || a[i].cell != b[i].cell || a[i].options != b[i].options { return false }
+    }
+    true
+}
+
+/// Plays `count` random edits and checks the rules after each one. Returns the last town.
+priv fn play(r: Rules, seed: u64, w: u64, h: u64, count: u64) -> Town {
+    let made: Option<Town> = generate(r, seed, w, h)
+    let .Some(first) = made else { assert false; return Town { cells: [], locks: [], log: [], attempts: 0, backtracks: 0, fallback: false } }
+    let town: Town = first.clone()
+    let rng: Rng = Rng.new(seed + 77)
+    let index: u64 = 0
+    for _ in 0..count {
+        let what: u32 = rng.below(5).to_u32()
+        let cell: u64 = rng.below(w * h)
+        let before: Vec<u8> = town.cells.clone()
+        match edit(r, seed, index, w, h, town, what, cell) {
+            .Changed(t) => {
+                town = t.clone()
+                index += 1
+                if what != EDIT_REBUILD { assert r.variants[town.cells[cell].to_u64()].kind == wanted_kind_of(what) }
+            }
+            .Refused(code) => {
+                assert code > 0
+                assert town.cells == before
+            }
+        }
+        assert validate(r, w, h, town.cells) == 0
+    }
+    town
+}
+
+priv fn wanted_kind_of(what: u32) -> u8 {
+    if what == EDIT_CANAL { KIND_CANAL } else if what == EDIT_HOUSE { KIND_HOUSE } else if what == EDIT_PARK { KIND_PARK } else { KIND_TOWER }
+}
+
+test "every edit keeps a desktop town sound" {
+    let r: Rules = Rules.new()
+    for seed in 0..12u64 { assert play(r, seed, 16, 16, 30).cells.len() == 256 }
+}
+
+test "every edit keeps a phone town sound" {
+    let r: Rules = Rules.new()
+    for seed in 100..120u64 { assert play(r, seed, 10, 16, 30).cells.len() == 160 }
+}
+
+test "same seed, size and edits give the same town and decisions" {
+    let r: Rules = Rules.new()
+    for seed in 40..52u64 {
+        let a: Town = play(r, seed, 16, 16, 8)
+        let b: Town = play(r, seed, 16, 16, 8)
+        assert a.cells == b.cells
+        assert a.locks == b.locks
+        assert same_log(a.log, b.log)
+    }
+}
+
+test "the fallback seed finishes on its first attempt on both boards" {
+    let r: Rules = Rules.new()
+    let spent: u64 = 0
+    assert attempt(r, FALLBACK_SEED, 16, 16, mut spent).is_some()
+    assert attempt(r, FALLBACK_SEED, 10, 16, mut spent).is_some()
+}
+
+test "the cathedral cannot be edited" {
+    let r: Rules = Rules.new()
+    let made: Option<Town> = generate(r, 9, 16, 16)
+    let .Some(t) = made else { assert false; return }
+    for i in 0..256u64 {
+        if r.variants[t.cells[i].to_u64()].kind != KIND_CATHEDRAL { continue }
+        for what in 0..5u32 {
+            assert edit(r, 9, 0, 16, 16, t, what, i) is .Refused(1)
+        }
+    }
+}
+
+test "blood distance grows one step at a time" {
+    let r: Rules = Rules.new()
+    let made: Option<Town> = generate(r, 21, 16, 16)
+    let .Some(t) = made else { assert false; return }
+    let dist: Vec<u8> = Vec.filled(256, 0)
+    let far: u64 = flow(r, 16, 16, t.cells, mut dist)
+    assert far > 5
+    for i in 0..256u64 {
+        if dist[i] == 0 || dist[i] == UNREACHED { continue }
+        let fed: bool = false
+        for d in 0..4u64 {
+            let from: u64 = neighbor(16, 16, i, d)
+            if from == NOWHERE { continue }
+            if dist[from] == dist[i] - 1 { fed = true }
+        }
+        assert fed
+    }
+}
+
+test "validation notices a broken town" {
+    let r: Rules = Rules.new()
+    let made: Option<Town> = generate(r, 3, 16, 16)
+    let .Some(t) = made else { assert false; return }
+    let cells: Vec<u8> = t.cells.clone()
+    for i in 0..256u64 {
+        if r.variants[cells[i].to_u64()].kind == KIND_CANAL {
+            cells[i] = 0
+            break
+        }
+    }
+    assert (validate(r, 16, 16, cells) & BAD_CATHEDRAL) != 0
+}
+
+test "rotations are generated from the tile data" {
+    let r: Rules = Rules.new()
+    let expected: u64 = 0
+    for t in TILES { expected += t.turns.to_u64() }
+    assert r.variants.len() == expected
+    assert r.all.count() == expected
+    for v in r.variants {
+        let t: Tile = TILES[v.base.to_u64()]
+        assert v.side[v.turn.to_u64()] == t.n
+    }
+}

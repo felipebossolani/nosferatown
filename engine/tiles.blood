@@ -1,0 +1,165 @@
+/// Tile data. Everything the solver knows about a tile is in `TILES`; rotations are generated.
+namespace nosferatown
+
+pub const EMPTY: u8 = 0
+pub const GARDEN: u8 = 1
+pub const WALL: u8 = 2
+pub const STREET: u8 = 3
+pub const CANAL: u8 = 4
+pub const SOCKETS: u64 = 5
+
+pub const KIND_CATHEDRAL: u8 = 0
+pub const KIND_CANAL: u8 = 1
+pub const KIND_STREET: u8 = 2
+pub const KIND_HOUSE: u8 = 3
+pub const KIND_TOWER: u8 = 4
+pub const KIND_PARK: u8 = 5
+pub const KIND_YARD: u8 = 6
+pub const KINDS: u64 = 7
+
+/// One base tile. Edges are listed clockwise from north, `turns` is how many quarter turns give
+/// a different tile, and `weight` is shared between those turns.
+@derive(Copy)
+pub struct Tile {
+    pub n: u8
+    pub e: u8
+    pub s: u8
+    pub w: u8
+    pub turns: u8
+    pub weight: u8
+    pub kind: u8
+}
+
+pub const BASES: u64 = 34
+
+pub const TILES: [Tile; 34] = [
+    // 0 cathedral
+    Tile { n: 0, e: 4, s: 4, w: 4, turns: 1, weight: 1, kind: 0 },
+    // 1 canal_straight, 2 canal_bend, 3 canal_fork, 4 canal_end, 5 canal_garden
+    Tile { n: 4, e: 0, s: 4, w: 0, turns: 2, weight: 40, kind: 1 },
+    Tile { n: 4, e: 4, s: 0, w: 0, turns: 4, weight: 24, kind: 1 },
+    Tile { n: 4, e: 4, s: 0, w: 4, turns: 4, weight: 16, kind: 1 },
+    Tile { n: 0, e: 0, s: 4, w: 0, turns: 4, weight: 4, kind: 1 },
+    Tile { n: 4, e: 1, s: 4, w: 1, turns: 2, weight: 10, kind: 1 },
+    // 6 bridge, 7 footbridge
+    Tile { n: 4, e: 3, s: 4, w: 3, turns: 2, weight: 24, kind: 1 },
+    Tile { n: 4, e: 0, s: 4, w: 0, turns: 2, weight: 10, kind: 1 },
+    // 8 street, 9 street_bend, 10 street_fork, 11 well, 12 stairs, 13 square, 14 archway
+    Tile { n: 3, e: 0, s: 3, w: 0, turns: 2, weight: 26, kind: 2 },
+    Tile { n: 3, e: 3, s: 0, w: 0, turns: 4, weight: 20, kind: 2 },
+    Tile { n: 3, e: 3, s: 0, w: 3, turns: 4, weight: 10, kind: 2 },
+    Tile { n: 3, e: 0, s: 0, w: 0, turns: 4, weight: 10, kind: 2 },
+    Tile { n: 3, e: 0, s: 1, w: 0, turns: 4, weight: 12, kind: 2 },
+    Tile { n: 3, e: 3, s: 3, w: 3, turns: 1, weight: 14, kind: 2 },
+    Tile { n: 3, e: 2, s: 3, w: 2, turns: 2, weight: 16, kind: 2 },
+    // 15 house_crooked, 16 house_gable, 17 cottage, 18 manor
+    Tile { n: 0, e: 0, s: 0, w: 0, turns: 1, weight: 26, kind: 3 },
+    Tile { n: 1, e: 0, s: 0, w: 0, turns: 4, weight: 36, kind: 3 },
+    Tile { n: 1, e: 1, s: 0, w: 1, turns: 4, weight: 30, kind: 3 },
+    Tile { n: 1, e: 0, s: 0, w: 1, turns: 4, weight: 30, kind: 3 },
+    // 19 row_house, 20 row_end_left, 21 row_end_right
+    Tile { n: 1, e: 2, s: 0, w: 2, turns: 4, weight: 60, kind: 3 },
+    Tile { n: 1, e: 2, s: 0, w: 0, turns: 4, weight: 24, kind: 3 },
+    Tile { n: 1, e: 0, s: 0, w: 2, turns: 4, weight: 24, kind: 3 },
+    // 22 watchtower, 23 corner_tower, 24 clock_tower
+    Tile { n: 0, e: 0, s: 0, w: 0, turns: 1, weight: 7, kind: 4 },
+    Tile { n: 0, e: 2, s: 2, w: 0, turns: 4, weight: 14, kind: 4 },
+    Tile { n: 1, e: 0, s: 1, w: 0, turns: 2, weight: 8, kind: 4 },
+    // 25 garden, 26 hedge, 27 garden_corner, 28 garden_walk, 29 graveyard, 30 grove
+    Tile { n: 1, e: 1, s: 1, w: 1, turns: 1, weight: 5, kind: 5 },
+    Tile { n: 1, e: 0, s: 0, w: 0, turns: 4, weight: 8, kind: 5 },
+    Tile { n: 1, e: 1, s: 0, w: 0, turns: 4, weight: 8, kind: 5 },
+    Tile { n: 1, e: 0, s: 1, w: 0, turns: 2, weight: 8, kind: 5 },
+    Tile { n: 1, e: 1, s: 0, w: 1, turns: 4, weight: 12, kind: 5 },
+    Tile { n: 1, e: 1, s: 1, w: 1, turns: 1, weight: 5, kind: 5 },
+    // 31 courtyard, 32 rampart, 33 ruin
+    Tile { n: 0, e: 0, s: 0, w: 0, turns: 1, weight: 8, kind: 6 },
+    Tile { n: 0, e: 2, s: 0, w: 2, turns: 2, weight: 8, kind: 6 },
+    Tile { n: 0, e: 2, s: 0, w: 0, turns: 4, weight: 5, kind: 6 },
+]
+
+/// A set of tile variants, one bit each.
+@derive(Copy, Eq)
+pub struct Set {
+    pub lo: u64
+    pub hi: u64
+}
+
+pub const NONE: Set = Set { lo: 0, hi: 0 }
+
+pub fn Set.of(v: u64) -> Set {
+    if v < 64 { Set { lo: 1u64 << v, hi: 0 } } else { Set { lo: 0, hi: 1u64 << (v - 64) } }
+}
+
+pub fn Set.and(a: Set, b: Set) -> Set { Set { lo: a.lo & b.lo, hi: a.hi & b.hi } }
+pub fn Set.or(a: Set, b: Set) -> Set { Set { lo: a.lo | b.lo, hi: a.hi | b.hi } }
+pub fn Set.minus(a: Set, b: Set) -> Set { Set { lo: a.lo & ~b.lo, hi: a.hi & ~b.hi } }
+pub fn Set.none(a: Set) -> bool { (a.lo | a.hi) == 0 }
+pub fn Set.meets(a: Set, b: Set) -> bool { ((a.lo & b.lo) | (a.hi & b.hi)) != 0 }
+pub fn Set.has(a: Set, v: u64) -> bool { a.meets(Set.of(v)) }
+
+pub fn Set.count(a: Set) -> u64 { bits(a.lo) + bits(a.hi) }
+
+pub fn Set.single(a: Set) -> bool {
+    if a.hi == 0 { a.lo != 0 && (a.lo & (a.lo - 1)) == 0 } else { a.lo == 0 && (a.hi & (a.hi - 1)) == 0 }
+}
+
+@overflow(wrap)
+priv fn bits(x: u64) -> u64 {
+    let a: u64 = x - ((x >> 1) & 0x5555555555555555)
+    let b: u64 = (a & 0x3333333333333333) + ((a >> 2) & 0x3333333333333333)
+    let c: u64 = (b + (b >> 4)) & 0x0f0f0f0f0f0f0f0f
+    (c * 0x0101010101010101) >> 56
+}
+
+/// One rotated tile. `side` is indexed by direction: 0 north, 1 east, 2 south, 3 west.
+@derive(Copy)
+pub struct Variant {
+    pub base: u8
+    pub turn: u8
+    pub kind: u8
+    pub weight: u64
+    pub side: [u8; 4]
+}
+
+/// The generated rotations plus the lookup sets propagation needs.
+pub struct Rules {
+    pub variants: Vec<Variant>
+    pub all: Set
+    /// `by_side[dir * SOCKETS + socket]`: variants showing `socket` towards `dir`.
+    pub by_side: Vec<Set>
+    pub by_kind: Vec<Set>
+}
+
+pub fn Rules.new() -> Rules {
+    let variants: Vec<Variant> = []
+    let all: Set = NONE
+    let by_side: Vec<Set> = Vec.filled(4 * SOCKETS, NONE)
+    let by_kind: Vec<Set> = Vec.filled(KINDS, NONE)
+    for b in 0..BASES {
+        let t: Tile = TILES[b]
+        let edges: [u8; 4] = [t.n, t.e, t.s, t.w]
+        for turn in 0..t.turns.to_u64() {
+            let id: u64 = variants.len()
+            let me: Set = Set.of(id)
+            let side: [u8; 4] = [0, 0, 0, 0]
+            for d in 0..4u64 {
+                let socket: u8 = edges[(d + 4 - turn) % 4]
+                side[d] = socket
+                let at: u64 = d * SOCKETS + socket.to_u64()
+                by_side[at] = by_side[at].or(me)
+            }
+            let k: u64 = t.kind.to_u64()
+            by_kind[k] = by_kind[k].or(me)
+            all = all.or(me)
+            variants.push(Variant {
+                base: b.to_u8(),
+                turn: turn.to_u8(),
+                kind: t.kind,
+                weight: t.weight.to_u64() * 4 / t.turns.to_u64(),
+                side,
+            })
+        }
+    }
+    Rules { variants, all, by_side, by_kind }
+}

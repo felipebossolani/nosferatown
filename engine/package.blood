@@ -1,0 +1,18 @@
+/// The town engine: tile rules, Wave Function Collapse, connectivity, edits and blood distance.
+/// Freestanding on wasm32: no host imports, no capabilities, integers only.
+Package {
+    name: "nosferatown"
+    version: "0.1.0"
+    caps: []
+    test_caps: []
+    ffi: Ffi {
+        symbols: [
+            "nt_tiles",
+            "nt_hash",
+            "nt_generate",
+            "nt_edit",
+            "nt_flow",
+            "nt_validate",
+        ]
+    }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "nosferatown",
+  "private": true,
+  "type": "module",
+  "author": "Felipe Bossolani (https://github.com/felipebossolani)",
+  "scripts": {
+    "build": "tools/build.sh",
+    "start": "node tools/serve.mjs",
+    "survey": "node tools/survey.mjs",
+    "test": "node --test tests/"
+  }
+}
