@@ -1,5 +1,7 @@
 # Nosferatown
 
+[![Written in Blood](https://awesome-blood.com/badges/written-in-blood.svg)](https://awesome-blood.com/)
+
 [English](README.md) · [Português](README.pt-BR.md)
 
 ![Nosferatown](og.png)
