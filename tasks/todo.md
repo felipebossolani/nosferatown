@@ -5,7 +5,7 @@
 - [x] Stage 2: connected canals, cathedral, blood flow, lit windows
 - [x] Stage 3: rebuild, paint, undo, seed links, touch, language switch, credits
 - [x] Stage 4: final art, atmosphere, sound, images, recording mode
-- [ ] Stage 5: public repo and GitHub Pages (only with explicit approval)
+- [x] Stage 5: public repo and GitHub Pages, approved by Felipe
 
 ## Review
 

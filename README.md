@@ -4,6 +4,8 @@
 
 ![Nosferatown](og.png)
 
+**[Open Nosferatown](https://felipebossolani.github.io/nosferatown/)**
+
 A vampire town that builds itself with Wave Function Collapse, then comes alive as blood flows through its canals. It is a toy, not a game: no score, no lives, no goals.
 
 The engine is written in [Blood](https://github.com/anomalyco/blood), pinned to **0.0.28**, and runs as WebAssembly in a Web Worker. Drawing, sound and sharing are plain JavaScript with no dependencies.

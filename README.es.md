@@ -4,6 +4,8 @@
 
 ![Nosferatown](og.png)
 
+**[Abrir Nosferatown](https://felipebossolani.github.io/nosferatown/?lang=es)**
+
 Un pueblo de vampiros que se construye solo con Wave Function Collapse y cobra vida cuando la sangre corre por sus canales. Es un juguete, no un juego: sin puntos, vidas ni objetivos.
 
 El motor está escrito en [Blood](https://github.com/anomalyco/blood), fijado en la versión **0.0.28**, y funciona como WebAssembly en un Web Worker. El dibujo, el sonido y las opciones para compartir son JavaScript puro, sin dependencias.
